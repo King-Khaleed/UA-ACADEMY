@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, ShieldCheck } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -33,6 +33,29 @@ export function Header() {
   }, []);
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
+
+  const isAdminRoute = pathname.startsWith('/admin');
+
+  if (isAdminRoute) {
+    return (
+       <header
+        className={cn(
+          'sticky top-0 z-40 w-full bg-primary text-primary-foreground shadow-md border-b'
+        )}
+      >
+        <div className="container mx-auto flex h-20 items-center justify-between px-4">
+          <Logo />
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-6 w-6" />
+            <span className="font-semibold">Admin Panel</span>
+          </div>
+          <Button variant="secondary" asChild>
+            <Link href="/">View Site</Link>
+          </Button>
+        </div>
+      </header>
+    )
+  }
 
   return (
     <header
