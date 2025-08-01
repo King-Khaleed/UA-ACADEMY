@@ -37,7 +37,7 @@ export function Footer() {
           <div>
             <h3 className="font-semibold text-primary">Contact Us</h3>
             <ul className="mt-4 space-y-2 text-muted-foreground">
-              <li>123 Education Lane, Knowledge City, 12345</li>
+              <li>123 Kureken Sani, Off Eastern Bye-Pass, Kano, Nigeria</li>
               <li>contact@ua.academy</li>
               <li>(123) 456-7890</li>
             </ul>
