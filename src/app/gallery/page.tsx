@@ -5,16 +5,16 @@ import Image from 'next/image';
 import { Lightbox } from '@/components/lightbox';
 
 const images = [
-  { src: 'https://placehold.co/600x400.png', hint: 'classroom students learning', alt: 'Students engaged in a classroom discussion' },
-  { src: 'https://placehold.co/400x600.png', hint: 'student science experiment', alt: 'A student conducting a science experiment in a lab' },
-  { src: 'https://placehold.co/600x400.png', hint: 'school library books', alt: 'A quiet and modern school library filled with books' },
-  { src: 'https://placehold.co/600x400.png', hint: 'children playing sports', alt: 'Children playing soccer on a lush green field' },
-  { src: 'https://placehold.co/600x400.png', hint: 'student art class', alt: 'A student focused on painting a canvas in an art class' },
-  { src: 'https://placehold.co/400x600.png', hint: 'school band performance', alt: 'The school band performing with enthusiasm on stage' },
-  { src: 'https://placehold.co/600x400.png', hint: 'teacher helping student', alt: 'A teacher providing one-on-one help to a student' },
-  { src: 'https://placehold.co/600x400.png', hint: 'graduation ceremony happy', alt: 'Happy students in caps and gowns at a graduation ceremony' },
-  { src: 'https://placehold.co/600x400.png', hint: 'school campus exterior', alt: 'The modern and welcoming exterior of the UA Academy campus' },
-  { src: 'https://placehold.co/600x400.png', hint: 'students group project', alt: 'A diverse group of students collaborating on a project' },
+  { src: 'https://images.unsplash.com/photo-1543144218-1ea3295e8def?q=80&w=600', hint: 'classroom students learning', alt: 'A classroom filled with desks and chairs' },
+  { src: 'https://images.unsplash.com/photo-1596727362302-b88321c73887?q=80&w=400', hint: 'student science experiment', alt: 'Young girl in black shirt holding a stick' },
+  { src: 'https://images.unsplash.com/photo-1517251945388-85474a2b35a7?q=80&w=600', hint: 'school library books', alt: 'Interior of a spacious classroom' },
+  { src: 'https://images.unsplash.com/photo-1628126932483-348ff7413f56?q=80&w=600', hint: 'children playing sports', alt: 'Group of young children sitting at a table smiling' },
+  { src: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=600', hint: 'graduation ceremony happy', alt: 'Three girls in graduation gowns celebrating' },
+  { src: 'https://images.unsplash.com/photo-1616474246029-813a8935a867?q=80&w=400', hint: 'kindergarten kids group', alt: 'Group of nursery school children sitting on the floor' },
+  { src: 'https://images.unsplash.com/photo-1720560739097-7685785f3956?q=80&w=600', hint: 'teacher helping student', alt: 'A well-lit school hallway with yellow lockers' },
+  { src: 'https://images.unsplash.com/photo-1543144218-1ea3295e8def?q=80&w=600', hint: 'classroom students learning', alt: 'A classroom filled with desks and chairs' },
+  { src: 'https://images.unsplash.com/photo-1628126932483-348ff7413f56?q=80&w=600', hint: 'children playing sports', alt: 'Group of young children sitting at a table smiling' },
+  { src: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=600', hint: 'graduation ceremony happy', alt: 'Three girls in graduation gowns celebrating' },
 ];
 
 

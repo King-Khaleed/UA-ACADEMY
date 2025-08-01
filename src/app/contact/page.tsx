@@ -53,8 +53,8 @@ export default function ContactPage() {
             
             <div className="w-full h-80 rounded-lg overflow-hidden shadow-lg">
               <Image
-                src="https://placehold.co/800x600.png"
-                alt="Map to UA Academy"
+                src="https://images.unsplash.com/photo-1720560739097-7685785f3956?q=80&w=800"
+                alt="Well-lit school hallway with yellow lockers"
                 data-ai-hint="city map"
                 width={800}
                 height={600}

@@ -65,7 +65,7 @@ export default function Home() {
       role: 'Parent',
       quote:
         'UA Academy has been a second home for my children. The teachers are dedicated, and the community is so welcoming. We couldn\'t be happier.',
-      avatar: 'https://placehold.co/100x100.png',
+      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=100',
       hint: 'woman portrait',
     },
     {
@@ -73,7 +73,7 @@ export default function Home() {
       role: 'Parent',
       quote:
         'The focus on both academic excellence and personal growth is what sets this school apart. My son has thrived here since day one.',
-      avatar: 'https://placehold.co/100x100.png',
+      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=100',
       hint: 'man portrait',
     },
     {
@@ -81,7 +81,7 @@ export default function Home() {
       role: 'Alumni',
       quote:
         'The foundation I received at UA Academy prepared me for the challenges of university and beyond. I am forever grateful for my time here.',
-      avatar: 'https://placehold.co/100x100.png',
+      avatar: 'https://images.unsplash.com/photo-1594744800832-c7424a0ae420?q=80&w=100',
       hint: 'student portrait',
     },
   ];
@@ -91,8 +91,8 @@ export default function Home() {
       {/* Hero Section */}
       <section className="relative h-[60vh] md:h-[80vh] w-full flex items-center justify-center text-white">
         <Image
-          src="https://images.unsplash.com/photo-1594367038031-9a7145b20468?q=80&w=1920"
-          alt="UA Academy building"
+          src="https://images.unsplash.com/photo-1720560739097-7685785f3956?q=80&w=1920"
+          alt="Well-lit school hallway with yellow lockers"
           fill
           className="object-cover"
           priority

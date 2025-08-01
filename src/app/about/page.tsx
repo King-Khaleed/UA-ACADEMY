@@ -7,19 +7,19 @@ const leadership = [
   {
     name: 'Dr. Evelyn Reed',
     title: 'Principal',
-    image: 'https://placehold.co/400x400.png',
+    image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=400',
     hint: 'woman portrait professional',
   },
   {
     name: 'Mr. David Chen',
     title: 'Head of Primary School',
-    image: 'https://placehold.co/400x400.png',
+    image: 'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?q=80&w=400',
     hint: 'man portrait professional',
   },
   {
     name: 'Ms. Anita Desai',
     title: 'Head of Secondary School',
-    image: 'https://placehold.co/400x400.png',
+    image: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?q=80&w=400',
     hint: 'woman portrait teacher',
   },
 ];
@@ -79,8 +79,8 @@ export default function AboutPage() {
             </div>
              <div className="rounded-lg overflow-hidden shadow-lg">
                 <Image
-                src="https://placehold.co/600x400.png"
-                alt="UA Academy campus building"
+                src="https://images.unsplash.com/photo-1720560739097-7685785f3956?q=80&w=600"
+                alt="Well-lit school hallway with yellow lockers"
                 data-ai-hint="school building modern"
                 width={600}
                 height={400}
