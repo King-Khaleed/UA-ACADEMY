@@ -91,9 +91,8 @@ export default function Home() {
       {/* Hero Section */}
       <section className="relative h-[60vh] md:h-[80vh] w-full flex items-center justify-center text-white">
         <Image
-          src="https://placehold.co/1920x1080.png"
-          alt="Happy students at UA Academy"
-          data-ai-hint="happy diverse students school"
+          src="https://images.unsplash.com/photo-1594367038031-9a7145b20468?q=80&w=1920"
+          alt="UA Academy building"
           fill
           className="object-cover"
           priority
