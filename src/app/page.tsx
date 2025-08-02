@@ -42,23 +42,19 @@ export default function Home() {
       
       const { data, error } = await supabase
         .from('content')
-        .select('*')
+        .select('heroTitle, heroSubtitle, heroImage')
         .eq('page', 'homepage')
         .single();
       
-      if (error && error.code !== 'PGRST116') {
-        // PGRST116 means no rows were found, which is not a critical error.
-        console.error("Error fetching homepage content:", error);
-      }
-      
-      if (data) {
+      if (error || !data) {
+        // Silently fall back to default content if there's an error or no data
+        setHeroContent(defaultHeroContent);
+      } else {
         setHeroContent({
           heroTitle: data.heroTitle,
           heroSubtitle: data.heroSubtitle,
           heroImage: data.heroImage,
         });
-      } else {
-        setHeroContent(defaultHeroContent);
       }
       
       setLoading(false);

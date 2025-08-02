@@ -20,14 +20,10 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         const currentUser = session?.user;
-        if (currentUser && currentUser.email === 'admin@gmail.com') {
+        if (currentUser) {
           setUser(currentUser);
         } else {
           setUser(null);
-          // If there is an active session for a non-admin user, sign them out.
-          if (session) {
-            supabase.auth.signOut();
-          }
           router.replace('/login');
         }
         setLoading(false);
@@ -38,13 +34,10 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
     const checkUser = async () => {
         const { data: { session } } = await supabase.auth.getSession();
         const currentUser = session?.user;
-        if (currentUser && currentUser.email === 'admin@gmail.com') {
+        if (currentUser) {
           setUser(currentUser);
         } else {
           setUser(null);
-           if (session) {
-            supabase.auth.signOut();
-          }
           router.replace('/login');
         }
         setLoading(false);

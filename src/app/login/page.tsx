@@ -10,8 +10,11 @@ import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
+// The default email for the admin user.
+const ADMIN_EMAIL = 'admin@gmail.com';
+
 export default function LoginPage() {
-  const [email, setEmail] = useState('admin@gmail.com');
+  const [email, setEmail] = useState(ADMIN_EMAIL);
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -71,7 +74,7 @@ export default function LoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@gmail.com"
+                placeholder={ADMIN_EMAIL}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

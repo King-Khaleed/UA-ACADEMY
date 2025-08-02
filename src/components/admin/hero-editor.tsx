@@ -80,7 +80,7 @@ export function HeroEditor() {
       if (!supabase) return;
       const { data, error } = await supabase
         .from('content')
-        .select('*')
+        .select('heroTitle, heroSubtitle, heroImage')
         .eq('page', 'homepage')
         .single();
       
@@ -214,18 +214,17 @@ export function HeroEditor() {
           </div>
           <div className="space-y-2">
             <Label>Background Image</Label>
-            {previewUrl && (
-              <div className="mt-2 relative aspect-video w-full max-w-md rounded-md overflow-hidden border">
+            <div className="mt-2 relative aspect-video w-full max-w-md rounded-md overflow-hidden border">
                 <Image src={previewUrl} alt="Hero background preview" fill sizes="50vw" className="object-cover" />
-              </div>
-            )}
-            <div className="mt-2">
+            </div>
+            <div className="flex items-center gap-2 mt-2">
                 <Button type="button" variant="outline" asChild>
                     <label htmlFor="hero-image-upload" className="cursor-pointer">
                         <Upload className="mr-2 h-4 w-4" />
                         {newImage ? 'Change Image' : 'Upload New Image'}
                     </label>
                 </Button>
+                {newImage && <p className="text-sm text-muted-foreground mt-1">New: {newImage.name}</p>}
                 <input
                     id="hero-image-upload"
                     type="file"
@@ -234,7 +233,6 @@ export function HeroEditor() {
                     onChange={handleImageChange}
                 />
             </div>
-             {newImage && <p className="text-sm text-muted-foreground mt-1">New: {newImage.name}</p>}
           </div>
 
           <Button type="submit" disabled={isSaving}>

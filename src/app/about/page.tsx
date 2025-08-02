@@ -46,7 +46,7 @@ export default function AboutPage() {
       <div className="container mx-auto px-4 py-16 md:py-24">
         {/* Mission & Vision */}
         <div className="grid md:grid-cols-2 gap-12 mb-20">
-          <Card className="border-0 shadow-none">
+          <Card>
             <CardHeader className="flex-row items-center gap-4">
               <div className="bg-primary/10 p-3 rounded-full"><Target className="h-8 w-8 text-primary" /></div>
               <CardTitle className="text-3xl text-primary">Our Mission</CardTitle>
@@ -57,7 +57,7 @@ export default function AboutPage() {
               </p>
             </CardContent>
           </Card>
-          <Card className="border-0 shadow-none">
+          <Card>
             <CardHeader className="flex-row items-center gap-4">
               <div className="bg-primary/10 p-3 rounded-full"><Eye className="h-8 w-8 text-primary" /></div>
               <CardTitle className="text-3xl text-primary">Our Vision</CardTitle>
@@ -119,7 +119,7 @@ export default function AboutPage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
             {leadership.map((leader) => (
-              <Card key={leader.name} className="text-center border-0 shadow-lg hover:shadow-xl transition-shadow">
+              <Card key={leader.name} className="text-center hover:shadow-xl transition-shadow">
                  <CardContent className="p-0">
                   <Avatar className="w-full h-64 rounded-t-lg rounded-b-none">
                     <AvatarImage src={leader.image} data-ai-hint={leader.hint} className="object-cover" />
