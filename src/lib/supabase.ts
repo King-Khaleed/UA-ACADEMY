@@ -1,11 +1,14 @@
 // src/lib/supabase.ts
 import { createClient } from '@supabase/supabase-js';
 
-// IMPORTANT: These are placeholder credentials.
-// You must replace them with your actual Supabase project URL and anon key.
-// It is recommended to use environment variables for this.
-const supabaseUrl = 'https://your-project-url.supabase.co';
-const supabaseAnonKey = 'your-anon-key-here';
+// Read Supabase credentials from environment variables
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+// Check if the environment variables are set
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error('Supabase URL and/or Anon Key are missing from environment variables.');
+}
 
 // Initialize the Supabase client
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
