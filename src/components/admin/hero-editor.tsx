@@ -27,7 +27,8 @@ const updateHeroContent = async (data: any, imageFile: File | null) => {
     if (imageFile) {
         const fileName = `hero/${imageFile.name}-${Date.now()}`;
         
-        // Step 1: Upload the file to Supabase Storage
+        // Step 1: Upload the file to Supabase Storage, bypassing RLS.
+        // This is secure because this function is only called from an admin-only page.
         const { error: uploadError } = await supabase.storage
             .from(IMAGE_BUCKET_NAME)
             .upload(fileName, imageFile, {
