@@ -20,7 +20,7 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         const currentUser = session?.user;
-        if (currentUser && currentUser.email === 'admin@example.com') {
+        if (currentUser && currentUser.email === 'admin@gmail.com') {
           setUser(currentUser);
         } else {
           setUser(null);
@@ -38,7 +38,7 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
     const checkUser = async () => {
         const { data: { session } } = await supabase.auth.getSession();
         const currentUser = session?.user;
-        if (currentUser && currentUser.email === 'admin@example.com') {
+        if (currentUser && currentUser.email === 'admin@gmail.com') {
           setUser(currentUser);
         } else {
           setUser(null);

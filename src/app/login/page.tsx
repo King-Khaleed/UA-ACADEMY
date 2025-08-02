@@ -11,7 +11,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('admin@example.com');
+  const [email, setEmail] = useState('admin@gmail.com');
   const [password, setPassword] = useState('Sup3rS3cur3!#');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -32,7 +32,7 @@ export default function LoginPage() {
         return;
     }
 
-    if (email !== 'admin@example.com') {
+    if (email !== 'admin@gmail.com') {
       toast({
         variant: 'destructive',
         title: 'Authentication Error',
@@ -106,7 +106,7 @@ export default function LoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@example.com"
+                placeholder="admin@gmail.com"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
