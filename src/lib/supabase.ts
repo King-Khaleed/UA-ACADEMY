@@ -13,7 +13,6 @@ if (!supabaseUrl || !supabaseAnonKey) {
 // Initialize the Supabase client
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-// As a good practice, you might want to create a dedicated bucket
-// for your app's images in the Supabase dashboard.
-// For this example, we will assume a bucket named 'ua-academy-images' exists.
-export const IMAGE_BUCKET_NAME = 'ua-academy-images';
+// Using the 'default-bucket' which is often available in new Supabase projects.
+// If you create a custom bucket, you can change this name.
+export const IMAGE_BUCKET_NAME = 'default-bucket';
