@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
 import { auth, signInWithEmailAndPassword } from '@/lib/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -40,17 +41,33 @@ export default function LoginPage() {
         });
         router.push('/admin/dashboard');
     } catch (error: any) {
-        let description = 'An unknown error occurred.';
-        if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-            description = 'Invalid password. Please try again.';
-        } else if (error.code === 'auth/user-not-found') {
-            description = 'No account found with this email.';
+        if (error.code === 'auth/user-not-found') {
+            // If user does not exist, create it
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                toast({
+                    title: 'Admin Account Created',
+                    description: "Your admin account has been set up successfully.",
+                });
+                router.push('/admin/dashboard');
+            } catch (creationError: any) {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Account Creation Failed',
+                    description: 'Could not create the admin account.',
+                });
+            }
+        } else {
+            let description = 'An unknown error occurred.';
+            if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+                description = 'Invalid password. Please try again.';
+            }
+            toast({
+                variant: 'destructive',
+                title: 'Authentication Error',
+                description,
+            });
         }
-        toast({
-            variant: 'destructive',
-            title: 'Authentication Error',
-            description,
-        });
     } finally {
         setIsLoading(false);
     }

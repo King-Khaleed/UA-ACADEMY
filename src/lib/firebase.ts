@@ -1,7 +1,7 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, createUserWithEmailAndPassword } from 'firebase/auth';
 
 const firebaseConfig = {
   "projectId": "ua-academy-2pcty",
@@ -19,4 +19,4 @@ const storage = getStorage(app);
 const auth = getAuth(app);
 
 // To simplify imports, we are exporting the auth methods we use
-export { db, storage, auth, signInWithEmailAndPassword, onAuthStateChanged };
+export { db, storage, auth, signInWithEmailAndPassword, onAuthStateChanged, createUserWithEmailAndPassword };
