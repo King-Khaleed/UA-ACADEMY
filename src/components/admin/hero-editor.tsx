@@ -8,9 +8,9 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Upload, CheckCircle, Loader2 } from 'lucide-react';
-import { db, storage } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import { doc, setDoc, onSnapshot } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { supabase, IMAGE_BUCKET_NAME } from '@/lib/supabase';
 
 const defaultContent = {
     heroTitle: 'UA Academy',
@@ -18,30 +18,51 @@ const defaultContent = {
     heroImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920',
 };
 
+// This function now uploads the hero image to Supabase Storage.
 const updateHeroContent = async (data: any, imageFile: File | null) => {
     let imageUrl = data.heroImage;
 
     if (imageFile) {
-        console.log('Uploading hero image...');
-        const storageRef = ref(storage, `hero/${imageFile.name}-${Date.now()}`);
-        await uploadBytes(storageRef, imageFile);
-        console.log('Hero image uploaded. Getting download URL...');
-        imageUrl = await getDownloadURL(storageRef);
-        console.log('Hero image download URL received.');
+        console.log('Uploading hero image to Supabase...');
+        const fileName = `hero/${imageFile.name}-${Date.now()}`;
+        
+        // Step 1: Upload the file to Supabase Storage
+        const { error: uploadError } = await supabase.storage
+            .from(IMAGE_BUCKET_NAME)
+            .upload(fileName, imageFile, {
+                cacheControl: '3600',
+                upsert: true, // Overwrite if a file with the same name exists
+            });
+
+        if (uploadError) {
+            console.error('Supabase hero image upload error:', uploadError);
+            throw uploadError;
+        }
+
+        // Step 2: Get the public URL for the uploaded file
+        const { data: urlData } = supabase.storage
+            .from(IMAGE_BUCKET_NAME)
+            .getPublicUrl(fileName);
+        
+        if (!urlData?.publicUrl) {
+            throw new Error('Could not get public URL from Supabase for hero image.');
+        }
+        imageUrl = urlData.publicUrl;
+        console.log('Hero image public URL received from Supabase:', imageUrl);
     }
-    
+
+    // Step 3: Save the content (with the new URL) to Firestore
     const docRef = doc(db, "content", "homepage");
     const contentToSave = {
         heroTitle: data.heroTitle,
         heroSubtitle: data.heroSubtitle,
         heroImage: imageUrl
     };
-    
+
     console.log('Saving hero content to Firestore...', contentToSave);
     await setDoc(docRef, contentToSave, { merge: true });
     console.log('Hero content saved to Firestore.');
 
-    // Return the potentially new image URL to update the state
     return imageUrl;
 };
 
@@ -95,25 +116,26 @@ export function HeroEditor() {
     setIsSaving(true);
     try {
       const newImageUrl = await updateHeroContent({ heroTitle: title, heroSubtitle: subtitle, heroImage: imageUrl }, newImage);
-      
+
       toast({
         title: 'Success!',
         description: 'Hero section has been updated successfully.',
         action: <CheckCircle className="h-5 w-5 text-green-500" />,
       });
-      
+
       // If a new image was uploaded, update state to reflect the new permanent URL
       if (newImage) {
-        setImageUrl(newImageUrl); 
+        setImageUrl(newImageUrl);
         setPreviewUrl(newImageUrl);
         setNewImage(null); // Clear the new image file
       }
     } catch (error) {
       console.error("Failed to save hero content:", error);
+      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
       toast({
         variant: 'destructive',
         title: 'Save Failed',
-        description: 'An error occurred while saving. Please check console for details.',
+        description: `An error occurred while saving: ${errorMessage}`,
       });
     } finally {
       setIsSaving(false);

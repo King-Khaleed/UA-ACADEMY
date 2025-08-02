@@ -17,34 +17,61 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { db, storage } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { supabase, IMAGE_BUCKET_NAME } from '@/lib/supabase';
 
+// This function now uploads images to Supabase Storage.
 const addGalleryImage = async (imageFile: File) => {
-    console.log('Uploading image to gallery...');
-    const storageRef = ref(storage, `gallery/${imageFile.name}-${Date.now()}`);
-    await uploadBytes(storageRef, imageFile);
-    console.log('Image uploaded. Getting download URL...');
-    const url = await getDownloadURL(storageRef);
-    console.log('Download URL received. Saving to Firestore...');
+    console.log('Uploading image to Supabase gallery...');
+    const fileName = `gallery/${imageFile.name}-${Date.now()}`;
 
-    await addDoc(collection(db, "galleryImages"), { 
-        url, 
+    // Step 1: Upload the file to Supabase Storage
+    const { error: uploadError } = await supabase.storage
+        .from(IMAGE_BUCKET_NAME)
+        .upload(fileName, imageFile);
+
+    if (uploadError) {
+        console.error('Supabase upload error:', uploadError);
+        throw uploadError;
+    }
+    console.log('Image uploaded to Supabase.');
+
+    // Step 2: Get the public URL for the uploaded file
+    const { data: urlData } = supabase.storage
+        .from(IMAGE_BUCKET_NAME)
+        .getPublicUrl(fileName);
+
+    if (!urlData?.publicUrl) {
+        throw new Error('Could not get public URL from Supabase.');
+    }
+    const publicUrl = urlData.publicUrl;
+    console.log('Public URL received:', publicUrl);
+
+    // Step 3: Save the public URL and metadata to Firestore
+    await addDoc(collection(db, "galleryImages"), {
+        url: publicUrl,
         alt: 'School gallery image',
-        storagePath: storageRef.fullPath, // Store path for deletion
+        storagePath: fileName, // Store path for deletion from Supabase
         createdAt: new Date(),
     });
     console.log('Image metadata saved to Firestore.');
 };
 
+// This function now deletes images from Supabase Storage.
 const deleteGalleryImage = async (image: {id: string, storagePath: string}) => {
     console.log(`Deleting image ${image.id} from path ${image.storagePath}`);
-    // Delete from Storage first
-    const storageRef = ref(storage, image.storagePath);
-    await deleteObject(storageRef);
-    console.log('Image deleted from Storage. Deleting from Firestore...');
     
+    // Delete from Supabase Storage first
+    const { error: deleteError } = await supabase.storage
+        .from(IMAGE_BUCKET_NAME)
+        .remove([image.storagePath]);
+
+    if (deleteError) {
+        console.warn('Supabase deletion warning (might be okay if file already gone):', deleteError.message);
+    }
+    console.log('Image deleted from Supabase Storage.');
+
     // Then delete from Firestore
     await deleteDoc(doc(db, "galleryImages", image.id));
     console.log('Image metadata deleted from Firestore.');
@@ -60,7 +87,7 @@ export function GalleryManager() {
 
     useEffect(() => {
         const q = query(collection(db, "galleryImages"), orderBy("createdAt", "desc"));
-        const unsubscribe = onSnapshot(q, 
+        const unsubscribe = onSnapshot(q,
             (snapshot) => {
                 const fetchedImages = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                 setImages(fetchedImages);
@@ -94,10 +121,11 @@ export function GalleryManager() {
             });
         } catch (error) {
             console.error("Gallery upload failed:", error);
+            const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
             toast({
                 variant: 'destructive',
                 title: 'Upload Failed',
-                description: 'Could not upload the image. Please check console for details.',
+                description: `Could not upload the image: ${errorMessage}`,
             });
         } finally {
             setIsUploading(false);
@@ -176,7 +204,7 @@ export function GalleryManager() {
                                             <AlertDialogHeader>
                                                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                                 <AlertDialogDescription>
-                                                    This action cannot be undone. This will permanently delete the image from the gallery.
+                                                    This action cannot be undone. This will permanently delete the image.
                                                 </AlertDialogDescription>
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
