@@ -25,7 +25,6 @@ const updateHeroContent = async (data: any, imageFile: File | null) => {
     let imageUrl = data.heroImage;
 
     if (imageFile) {
-        console.log('Uploading hero image to Supabase...');
         const fileName = `hero/${imageFile.name}-${Date.now()}`;
         
         // Step 1: Upload the file to Supabase Storage
@@ -37,7 +36,6 @@ const updateHeroContent = async (data: any, imageFile: File | null) => {
             });
 
         if (uploadError) {
-            console.error('Supabase hero image upload error:', uploadError);
             throw uploadError;
         }
 
@@ -50,7 +48,6 @@ const updateHeroContent = async (data: any, imageFile: File | null) => {
             throw new Error('Could not get public URL from Supabase for hero image.');
         }
         imageUrl = urlData.publicUrl;
-        console.log('Hero image public URL received from Supabase:', imageUrl);
     }
 
     // Step 3: Save the content (with the new URL) to Firestore
@@ -61,9 +58,7 @@ const updateHeroContent = async (data: any, imageFile: File | null) => {
         heroImage: imageUrl
     };
 
-    console.log('Saving hero content to Firestore...', contentToSave);
     await setDoc(docRef, contentToSave, { merge: true });
-    console.log('Hero content saved to Firestore.');
 
     return imageUrl;
 };

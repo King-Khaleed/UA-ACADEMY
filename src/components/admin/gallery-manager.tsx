@@ -25,7 +25,6 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 // This function now uploads images to Supabase Storage.
 const addGalleryImage = async (imageFile: File) => {
-    console.log('Uploading image to Supabase gallery...');
     const fileName = `gallery/${imageFile.name}-${Date.now()}`;
 
     // Step 1: Upload the file to Supabase Storage
@@ -34,10 +33,8 @@ const addGalleryImage = async (imageFile: File) => {
         .upload(fileName, imageFile);
 
     if (uploadError) {
-        console.error('Supabase upload error:', uploadError);
         throw uploadError;
     }
-    console.log('Image uploaded to Supabase.');
 
     // Step 2: Get the public URL for the uploaded file
     const { data: urlData } = supabase.storage
@@ -48,7 +45,6 @@ const addGalleryImage = async (imageFile: File) => {
         throw new Error('Could not get public URL from Supabase.');
     }
     const publicUrl = urlData.publicUrl;
-    console.log('Public URL received:', publicUrl);
 
     // Step 3: Save the public URL and metadata to Firestore
     await addDoc(collection(db, "galleryImages"), {
@@ -57,13 +53,10 @@ const addGalleryImage = async (imageFile: File) => {
         storagePath: fileName, // Store path for deletion from Supabase
         createdAt: new Date(),
     });
-    console.log('Image metadata saved to Firestore.');
 };
 
 // This function now deletes images from Supabase Storage.
 const deleteGalleryImage = async (image: {id: string, storagePath: string}) => {
-    console.log(`Deleting image ${image.id} from path ${image.storagePath}`);
-    
     // Delete from Supabase Storage first
     const { error: deleteError } = await supabase.storage
         .from(IMAGE_BUCKET_NAME)
@@ -72,11 +65,9 @@ const deleteGalleryImage = async (image: {id: string, storagePath: string}) => {
     if (deleteError) {
         console.warn('Supabase deletion warning (might be okay if file already gone):', deleteError.message);
     }
-    console.log('Image deleted from Supabase Storage.');
 
     // Then delete from Firestore
     await deleteDoc(doc(db, "galleryImages", image.id));
-    console.log('Image metadata deleted from Firestore.');
 };
 
 
