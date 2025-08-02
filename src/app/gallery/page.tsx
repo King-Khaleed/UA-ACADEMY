@@ -3,8 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Lightbox } from '@/components/lightbox';
-import { db } from '@/lib/firebase';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { supabase } from '@/lib/supabase';
 
 export default function GalleryPage() {
   const [images, setImages] = useState<any[]>([]);
@@ -12,20 +11,32 @@ export default function GalleryPage() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onSnapshot(collection(db, "galleryImages"), 
-      (snapshot) => {
-        const fetchedImages = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        setImages(fetchedImages);
-        setLoading(false);
-      },
-      (error) => {
-        console.error("Error fetching gallery images:", error);
-        setImages([]);
-        setLoading(false);
-      }
-    );
+    const fetchImages = async () => {
+        const { data, error } = await supabase
+            .from('galleryImages')
+            .select('*')
+            .order('createdAt', { ascending: false });
 
-    return () => unsubscribe();
+        if (error) {
+            console.error("Error fetching gallery images:", error);
+            setImages([]);
+        } else {
+            setImages(data || []);
+        }
+        setLoading(false);
+    };
+    
+    fetchImages();
+
+    const channel = supabase.channel('realtime-gallery')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'galleryImages' }, () => {
+            fetchImages(); // Refetch images on any change
+        })
+        .subscribe();
+
+    return () => {
+        supabase.removeChannel(channel);
+    };
   }, []);
 
   return (

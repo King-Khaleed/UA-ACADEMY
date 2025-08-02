@@ -8,8 +8,6 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Upload, CheckCircle, Loader2 } from 'lucide-react';
-import { db } from '@/lib/firebase';
-import { doc, setDoc, onSnapshot } from 'firebase/firestore';
 import { supabase, IMAGE_BUCKET_NAME } from '@/lib/supabase';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -20,27 +18,26 @@ const defaultContent = {
     heroImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920',
 };
 
-// This function now uploads the hero image to Supabase Storage.
 const updateHeroContent = async (data: any, imageFile: File | null) => {
     let imageUrl = data.heroImage;
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (!token) throw new Error('Not authenticated');
 
     if (imageFile) {
         const fileName = `hero/${imageFile.name}-${Date.now()}`;
         
-        // Step 1: Upload the file to Supabase Storage, bypassing RLS.
-        // This is secure because this function is only called from an admin-only page.
         const { error: uploadError } = await supabase.storage
             .from(IMAGE_BUCKET_NAME)
             .upload(fileName, imageFile, {
                 cacheControl: '3600',
-                upsert: true, // Overwrite if a file with the same name exists
+                upsert: true
             });
 
         if (uploadError) {
             throw uploadError;
         }
 
-        // Step 2: Get the public URL for the uploaded file
         const { data: urlData } = supabase.storage
             .from(IMAGE_BUCKET_NAME)
             .getPublicUrl(fileName);
@@ -51,15 +48,20 @@ const updateHeroContent = async (data: any, imageFile: File | null) => {
         imageUrl = urlData.publicUrl;
     }
 
-    // Step 3: Save the content (with the new URL) to Firestore
-    const docRef = doc(db, "content", "homepage");
     const contentToSave = {
+        page: 'homepage',
         heroTitle: data.heroTitle,
         heroSubtitle: data.heroSubtitle,
         heroImage: imageUrl
     };
 
-    await setDoc(docRef, contentToSave, { merge: true });
+    const { error } = await supabase
+        .from('content')
+        .upsert(contentToSave, { onConflict: 'page' });
+
+    if (error) {
+        throw error;
+    }
 
     return imageUrl;
 };
@@ -76,36 +78,43 @@ export function HeroEditor() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const unsub = onSnapshot(doc(db, "content", "homepage"), (doc) => {
-        const content = doc.exists() ? doc.data() : defaultContent;
-        setTitle(content.heroTitle);
-        setSubtitle(content.heroSubtitle);
-        setImageUrl(content.heroImage);
-        setPreviewUrl(content.heroImage);
-        setIsLoading(false);
-    }, (error) => {
-        console.error("Error fetching hero content:", error);
-        toast({
-          variant: 'destructive',
-          title: 'Failed to load content',
-          description: 'Could not fetch hero section data.',
-        });
-        // Use default content on error
-        setTitle(defaultContent.heroTitle);
-        setSubtitle(defaultContent.heroSubtitle);
-        setImageUrl(defaultContent.heroImage);
-        setPreviewUrl(defaultContent.heroImage);
-        setIsLoading(false);
-    });
+    const fetchContent = async () => {
+      const { data, error } = await supabase
+        .from('content')
+        .select('*')
+        .eq('page', 'homepage')
+        .single();
+      
+      const content = error || !data ? defaultContent : data;
 
-    return () => unsub();
+      setTitle(content.heroTitle);
+      setSubtitle(content.heroSubtitle);
+      setImageUrl(content.heroImage);
+      setPreviewUrl(content.heroImage);
+      setIsLoading(false);
+    }
+    fetchContent();
+
+    const channel = supabase.channel('realtime-content')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'content', filter: 'page=eq.homepage' }, (payload) => {
+        const newContent = payload.new as any;
+        setTitle(newContent.heroTitle);
+        setSubtitle(newContent.heroSubtitle);
+        setImageUrl(newContent.heroImage);
+        setPreviewUrl(newContent.heroImage);
+      })
+      .subscribe();
+      
+    return () => {
+        supabase.removeChannel(channel);
+    };
+
   }, [toast]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-       // Check file size before setting the new image
-      if (file.size > MAX_FILE_SIZE) {
+       if (file.size > MAX_FILE_SIZE) {
         toast({
             variant: 'destructive',
             title: 'File Too Large',
@@ -131,11 +140,10 @@ export function HeroEditor() {
         action: <CheckCircle className="h-5 w-5 text-green-500" />,
       });
 
-      // If a new image was uploaded, update state to reflect the new permanent URL
       if (newImage) {
         setImageUrl(newImageUrl);
         setPreviewUrl(newImageUrl);
-        setNewImage(null); // Clear the new image file
+        setNewImage(null);
       }
     } catch (error) {
       console.error("Failed to save hero content:", error);

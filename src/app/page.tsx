@@ -20,8 +20,7 @@ import {
   GraduationCap,
   MoveRight,
 } from 'lucide-react';
-import { db } from '@/lib/firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { supabase } from '@/lib/supabase';
 
 const defaultHeroContent = {
     heroTitle: 'UA Academy',
@@ -35,20 +34,41 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsub = onSnapshot(doc(db, "content", "homepage"), (doc) => {
-        if (doc.exists()) {
-            setHeroContent(doc.data() as any);
-        } else {
-            setHeroContent(defaultHeroContent);
-        }
-        setLoading(false);
-    }, (error) => {
+    const fetchContent = async () => {
+      const { data, error } = await supabase
+        .from('content')
+        .select('*')
+        .eq('page', 'homepage')
+        .single();
+      
+      if (error || !data) {
         console.error("Error fetching homepage content:", error);
         setHeroContent(defaultHeroContent);
-        setLoading(false);
-    });
+      } else {
+        setHeroContent({
+          heroTitle: data.heroTitle,
+          heroSubtitle: data.heroSubtitle,
+          heroImage: data.heroImage,
+        });
+      }
+      setLoading(false);
+    }
+    fetchContent();
 
-    return () => unsub();
+    const channel = supabase.channel('realtime-content')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'content', filter: 'page=eq.homepage' }, (payload) => {
+        const newContent = payload.new as any;
+        setHeroContent({
+          heroTitle: newContent.heroTitle,
+          heroSubtitle: newContent.heroSubtitle,
+          heroImage: newContent.heroImage,
+        });
+      })
+      .subscribe();
+      
+    return () => {
+        supabase.removeChannel(channel);
+    };
   }, []);
 
   const schoolArms = [

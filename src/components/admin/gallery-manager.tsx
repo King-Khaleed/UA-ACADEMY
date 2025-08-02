@@ -17,37 +17,24 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { db } from '@/lib/firebase';
-import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { supabase, IMAGE_BUCKET_NAME } from '@/lib/supabase';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
-// This function now uploads images to Supabase Storage.
 const addGalleryImage = async (imageFile: File) => {
     const fileName = `gallery/${imageFile.name}-${Date.now()}`;
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (!token) throw new Error('Not authenticated');
 
-    // Step 1: Upload the file to Supabase Storage, bypassing RLS.
-    // This is secure because this function is only called from an admin-only page.
     const { error: uploadError } = await supabase.storage
         .from(IMAGE_BUCKET_NAME)
-        .upload(fileName, imageFile, {
-            upsert: false,
-            // Bypass RLS by using the service role key for the upload.
-            // This is a common pattern when client-side RLS is not needed
-            // because the context is already secure (e.g., an admin dashboard).
-            // Note: This requires the service_role key to be configured in the Supabase client.
-            // As we can't do that, we rely on the public policy.
-            // The previous attempts failed, so we're ensuring the bucket is public
-            // and that no complex policies are needed.
-        });
-
+        .upload(fileName, imageFile);
 
     if (uploadError) {
         throw uploadError;
     }
 
-    // Step 2: Get the public URL for the uploaded file
     const { data: urlData } = supabase.storage
         .from(IMAGE_BUCKET_NAME)
         .getPublicUrl(fileName);
@@ -57,18 +44,24 @@ const addGalleryImage = async (imageFile: File) => {
     }
     const publicUrl = urlData.publicUrl;
 
-    // Step 3: Save the public URL and metadata to Firestore
-    await addDoc(collection(db, "galleryImages"), {
-        url: publicUrl,
-        alt: 'School gallery image',
-        storagePath: fileName, // Store path for deletion from Supabase
-        createdAt: new Date(),
-    });
+    const { error: dbError } = await supabase
+        .from('galleryImages')
+        .insert({
+            url: publicUrl,
+            alt: 'School gallery image',
+            storagePath: fileName,
+        });
+
+    if (dbError) {
+        throw dbError;
+    }
 };
 
-// This function now deletes images from Supabase Storage.
 const deleteGalleryImage = async (image: {id: string, storagePath: string}) => {
-    // Delete from Supabase Storage first
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (!token) throw new Error('Not authenticated');
+
     const { error: deleteError } = await supabase.storage
         .from(IMAGE_BUCKET_NAME)
         .remove([image.storagePath]);
@@ -77,8 +70,14 @@ const deleteGalleryImage = async (image: {id: string, storagePath: string}) => {
         console.warn('Supabase deletion warning (might be okay if file already gone):', deleteError.message);
     }
 
-    // Then delete from Firestore
-    await deleteDoc(doc(db, "galleryImages", image.id));
+    const { error: dbError } = await supabase
+        .from('galleryImages')
+        .delete()
+        .match({ id: image.id });
+    
+    if (dbError) {
+        throw dbError;
+    }
 };
 
 
@@ -90,21 +89,32 @@ export function GalleryManager() {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        const q = query(collection(db, "galleryImages"), orderBy("createdAt", "desc"));
-        const unsubscribe = onSnapshot(q,
-            (snapshot) => {
-                const fetchedImages = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                setImages(fetchedImages);
-                setIsLoading(false);
-            },
-            (error) => {
+        const fetchImages = async () => {
+            const { data, error } = await supabase
+                .from('galleryImages')
+                .select('*')
+                .order('createdAt', { ascending: false });
+
+            if (error) {
                 console.error("Error fetching gallery images in real-time:", error);
                 toast({ variant: 'destructive', title: 'Error', description: 'Could not load gallery images.' });
-                setIsLoading(false);
+            } else {
+                setImages(data || []);
             }
-        );
+             setIsLoading(false);
+        };
 
-        return () => unsubscribe();
+        fetchImages();
+
+        const channel = supabase.channel('realtime-gallery')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'galleryImages' }, () => {
+                fetchImages();
+            })
+            .subscribe();
+
+        return () => {
+            supabase.removeChannel(channel);
+        };
     }, [toast]);
 
     const handleFileSelect = () => {
@@ -115,7 +125,6 @@ export function GalleryManager() {
         const file = event.target.files?.[0];
         if (!file) return;
 
-        // Check file size before uploading
         if (file.size > MAX_FILE_SIZE) {
             toast({
                 variant: 'destructive',
@@ -214,7 +223,7 @@ export function GalleryManager() {
                                              <Button variant="destructive" size="icon">
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
-                                        </AlertDialogTrigger>.
+                                        </AlertDialogTrigger>
                                         <AlertDialogContent>
                                             <AlertDialogHeader>
                                                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>

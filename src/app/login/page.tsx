@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
-import { auth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from '@/lib/firebase';
+import { supabase } from '@/lib/supabase';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('admin@example.com');
@@ -31,48 +31,51 @@ export default function LoginPage() {
       setIsLoading(false);
       return;
     }
-    
-    try {
-        await signInWithEmailAndPassword(auth, email, password);
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      // If user not found, we can try to sign them up.
+      // This is a simple way to create the initial admin user.
+      if (error.message.includes('Invalid login credentials')) {
+        const { error: signUpError } = await supabase.auth.signUp({
+            email,
+            password,
+        });
+
+        if (signUpError) {
+             toast({
+                variant: 'destructive',
+                title: 'Authentication Error',
+                description: 'Could not create the admin account.',
+            });
+        } else {
+             toast({
+                title: 'Admin Account Created',
+                description: 'Welcome! Your admin account has been set up.',
+            });
+            router.push('/admin/dashboard');
+        }
+      } else {
+         toast({
+            variant: 'destructive',
+            title: 'Authentication Error',
+            description: error.message || 'An unknown error occurred.',
+        });
+      }
+    } else {
         toast({
             title: 'Login Successful',
             description: "Welcome back, Admin!",
         });
         router.push('/admin/dashboard');
-    } catch (error: any) {
-        if (error.code === 'auth/user-not-found') {
-            // If admin user does not exist, create it
-            try {
-                await createUserWithEmailAndPassword(auth, email, password);
-                toast({
-                    title: 'Admin Account Created',
-                    description: "Your admin account has been set up. Welcome!",
-                });
-                router.push('/admin/dashboard');
-            } catch (creationError: any) {
-                 toast({
-                    variant: 'destructive',
-                    title: 'Account Creation Failed',
-                    description: 'Could not create the admin account. Please check console for details.',
-                });
-            }
-        } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-             toast({
-                variant: 'destructive',
-                title: 'Authentication Error',
-                description: 'Invalid password. Please try again.',
-            });
-        }
-        else {
-            toast({
-                variant: 'destructive',
-                title: 'Authentication Error',
-                description: 'An unknown error occurred. Please try again later.',
-            });
-        }
-    } finally {
-        setIsLoading(false);
     }
+
+
+    setIsLoading(false);
   };
 
   return (

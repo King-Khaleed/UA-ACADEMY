@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { auth, onAuthStateChanged } from '@/lib/firebase';
-import type { User } from 'firebase/auth';
+import { supabase } from '@/lib/supabase';
+import type { User } from '@supabase/supabase-js';
 
 export function AuthWrapper({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -11,17 +11,45 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (currentUser && currentUser.email === 'admin@example.com') {
-        setUser(currentUser);
-      } else {
-        setUser(null);
-        router.replace('/login');
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        const currentUser = session?.user;
+        if (currentUser && currentUser.email === 'admin@example.com') {
+          setUser(currentUser);
+        } else {
+          setUser(null);
+          // If there is an active session for a non-admin user, sign them out.
+          if (session) {
+            supabase.auth.signOut();
+          }
+          router.replace('/login');
+        }
+        setLoading(false);
       }
-      setLoading(false);
-    });
+    );
+    
+    // Check initial session
+    const checkUser = async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        const currentUser = session?.user;
+        if (currentUser && currentUser.email === 'admin@example.com') {
+          setUser(currentUser);
+        } else {
+          setUser(null);
+           if (session) {
+            supabase.auth.signOut();
+          }
+          router.replace('/login');
+        }
+        setLoading(false);
+    }
+    
+    checkUser();
 
-    return () => unsubscribe();
+
+    return () => {
+      subscription?.unsubscribe();
+    };
   }, [router]);
 
   if (loading) {
