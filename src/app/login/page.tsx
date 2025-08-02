@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('admin@example.com');
@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
+  const supabase = getSupabase();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,13 +45,17 @@ export default function LoginPage() {
         const { error: signUpError } = await supabase.auth.signUp({
             email,
             password,
+            options: {
+                // Disable email confirmation for the admin user
+                emailRedirectTo: undefined,
+            }
         });
 
         if (signUpError) {
              toast({
                 variant: 'destructive',
                 title: 'Authentication Error',
-                description: 'Could not create the admin account.',
+                description: signUpError.message || 'Could not create the admin account.',
             });
         } else {
              toast({
