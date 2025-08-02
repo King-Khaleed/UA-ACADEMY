@@ -7,16 +7,22 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Upload, CheckCircle } from 'lucide-react';
+import { Upload, CheckCircle, Loader2 } from 'lucide-react';
 import { db, storage } from '@/lib/firebase';
-import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
+import { doc, setDoc, onSnapshot } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+
+const defaultContent = {
+    heroTitle: 'UA Academy',
+    heroSubtitle: 'Inspiring Excellence from Nursery to Graduation',
+    heroImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920',
+};
 
 const updateHeroContent = async (data: any, imageFile: File | null) => {
     let imageUrl = data.heroImage;
 
     if (imageFile) {
-        const storageRef = ref(storage, `hero/${imageFile.name}`);
+        const storageRef = ref(storage, `hero/${imageFile.name}-${Date.now()}`);
         await uploadBytes(storageRef, imageFile);
         imageUrl = await getDownloadURL(storageRef);
     }
@@ -27,6 +33,9 @@ const updateHeroContent = async (data: any, imageFile: File | null) => {
         heroSubtitle: data.heroSubtitle,
         heroImage: imageUrl
     }, { merge: true });
+
+    // Return the potentially new image URL to update the state
+    return imageUrl;
 };
 
 
@@ -42,20 +51,11 @@ export function HeroEditor() {
 
   useEffect(() => {
     const unsub = onSnapshot(doc(db, "content", "homepage"), (doc) => {
-        if (doc.exists()) {
-            const content = doc.data();
-            setTitle(content.heroTitle);
-            setSubtitle(content.heroSubtitle);
-            setImageUrl(content.heroImage);
-            setPreviewUrl(content.heroImage);
-        } else {
-             // Set default values if doc doesn't exist
-            setTitle('UA Academy');
-            setSubtitle('Inspiring Excellence from Nursery to Graduation');
-            const defaultImage = 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920';
-            setImageUrl(defaultImage);
-            setPreviewUrl(defaultImage);
-        }
+        const content = doc.exists() ? doc.data() : defaultContent;
+        setTitle(content.heroTitle);
+        setSubtitle(content.heroSubtitle);
+        setImageUrl(content.heroImage);
+        setPreviewUrl(content.heroImage);
         setIsLoading(false);
     }, (error) => {
         console.error("Error fetching hero content:", error);
@@ -64,6 +64,11 @@ export function HeroEditor() {
           title: 'Failed to load content',
           description: 'Could not fetch hero section data.',
         });
+        // Use default content on error
+        setTitle(defaultContent.heroTitle);
+        setSubtitle(defaultContent.heroSubtitle);
+        setImageUrl(defaultContent.heroImage);
+        setPreviewUrl(defaultContent.heroImage);
         setIsLoading(false);
     });
 
@@ -82,16 +87,17 @@ export function HeroEditor() {
     e.preventDefault();
     setIsSaving(true);
     try {
-      await updateHeroContent({ heroTitle: title, heroSubtitle: subtitle, heroImage: imageUrl }, newImage);
+      const newImageUrl = await updateHeroContent({ heroTitle: title, heroSubtitle: subtitle, heroImage: imageUrl }, newImage);
+      
       toast({
         title: 'Success!',
         description: 'Hero section has been updated successfully.',
         action: <CheckCircle className="h-5 w-5 text-green-500" />,
       });
+      
       if (newImage) {
-        // After successful upload, the preview URL is now the source of truth until next refresh
-        setImageUrl(previewUrl);
-        setNewImage(null);
+        setImageUrl(newImageUrl); // Update image URL to the new one from storage
+        setNewImage(null); // Clear the new image file
       }
     } catch (error) {
         console.error(error);
@@ -162,7 +168,7 @@ export function HeroEditor() {
             <Label>Background Image</Label>
             {previewUrl && (
               <div className="mt-2 relative aspect-video w-full max-w-md rounded-md overflow-hidden border">
-                <Image src={previewUrl} alt="Hero background preview" fill objectFit="cover" />
+                <Image src={previewUrl} alt="Hero background preview" fill sizes="50vw" className="object-cover" />
               </div>
             )}
             <div className="mt-2">
@@ -184,6 +190,7 @@ export function HeroEditor() {
           </div>
 
           <Button type="submit" disabled={isSaving}>
+            {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             {isSaving ? 'Saving...' : 'Save Changes'}
           </Button>
         </form>

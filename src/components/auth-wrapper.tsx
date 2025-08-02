@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { auth, onAuthStateChanged } from '@/lib/firebase';
-import { User } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 
 export function AuthWrapper({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -36,7 +36,7 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) {
-    // This will be briefly shown before the redirect from the effect hook happens
+    // While the redirect is happening, we can return null to avoid flashing content.
     return null;
   }
 

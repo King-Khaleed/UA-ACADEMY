@@ -57,10 +57,10 @@ export default function GalleryPage() {
               <div
                 key={image.id}
                 className="relative aspect-[4/3] cursor-pointer overflow-hidden rounded-lg shadow-lg group"
-                onClick={() => setSelectedImage(image.src || image.url)}
+                onClick={() => setSelectedImage(image.url)}
               >
                 <Image
-                  src={image.src || image.url}
+                  src={image.url}
                   alt={image.alt || 'School gallery image'}
                   data-ai-hint={image.hint}
                   fill

@@ -1,3 +1,4 @@
+'use client';
 import { AuthWrapper } from '@/components/auth-wrapper';
 import { DashboardClient } from '@/components/admin/dashboard-client';
 

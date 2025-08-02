@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Upload, Trash2, CheckCircle } from 'lucide-react';
+import { Upload, Trash2, CheckCircle, Loader2 } from 'lucide-react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -18,7 +18,7 @@ import {
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { db, storage } from '@/lib/firebase';
-import { collection, addDoc, deleteDoc, doc, onSnapshot } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 
 const addGalleryImage = async (imageFile: File) => {
@@ -26,12 +26,12 @@ const addGalleryImage = async (imageFile: File) => {
     await uploadBytes(storageRef, imageFile);
     const url = await getDownloadURL(storageRef);
 
-    const docRef = await addDoc(collection(db, "galleryImages"), { 
+    await addDoc(collection(db, "galleryImages"), { 
         url, 
         alt: 'School gallery image',
-        storagePath: storageRef.fullPath // Store path for deletion
+        storagePath: storageRef.fullPath, // Store path for deletion
+        createdAt: new Date(),
     });
-    return { id: docRef.id, url, alt: 'School gallery image' };
 };
 
 const deleteGalleryImage = async (image: {id: string, storagePath: string}) => {
@@ -51,7 +51,8 @@ export function GalleryManager() {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        const unsubscribe = onSnapshot(collection(db, "galleryImages"), 
+        const q = query(collection(db, "galleryImages"), orderBy("createdAt", "desc"));
+        const unsubscribe = onSnapshot(q, 
             (snapshot) => {
                 const fetchedImages = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                 setImages(fetchedImages);
@@ -71,8 +72,6 @@ export function GalleryManager() {
         fileInputRef.current?.click();
     };
 
-
-
     const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
@@ -86,6 +85,7 @@ export function GalleryManager() {
                 action: <CheckCircle className="h-5 w-5 text-green-500" />,
             });
         } catch (error) {
+            console.error(error);
             toast({
                 variant: 'destructive',
                 title: 'Upload Failed',
@@ -105,6 +105,7 @@ export function GalleryManager() {
                 description: 'The image has been removed from the gallery.',
             });
         } catch (error) {
+            console.error(error);
             toast({
                 variant: 'destructive',
                 title: 'Deletion Failed',
@@ -122,7 +123,7 @@ export function GalleryManager() {
                     <CardDescription>Upload new photos or remove existing ones.</CardDescription>
                 </div>
                 <Button onClick={handleFileSelect} disabled={isUploading}>
-                    <Upload className="mr-2 h-4 w-4" />
+                    {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
                     {isUploading ? 'Uploading...' : 'Upload Image'}
                 </Button>
                 <input
@@ -136,9 +137,14 @@ export function GalleryManager() {
             <CardContent>
                 {isLoading ? (
                      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                        {Array.from({length: 4}).map((_, i) => (
+                        {Array.from({length: 5}).map((_, i) => (
                            <div key={i} className="aspect-square bg-muted animate-pulse rounded-md" />
                         ))}
+                    </div>
+                ) : images.length === 0 ? (
+                     <div className="text-center py-10 border-2 border-dashed rounded-md">
+                        <p className="text-muted-foreground">No images in the gallery yet.</p>
+                        <p className="text-sm text-muted-foreground">Click "Upload Image" to get started.</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -148,8 +154,8 @@ export function GalleryManager() {
                                     src={image.url}
                                     alt={image.alt || 'Gallery image'}
                                     fill
-                                    objectFit="cover"
-                                    className="rounded-md"
+                                    sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 20vw"
+                                    className="object-cover rounded-md"
                                 />
                                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                      <AlertDialog>
@@ -162,7 +168,7 @@ export function GalleryManager() {
                                             <AlertDialogHeader>
                                                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                                 <AlertDialogDescription>
-                                                    This action cannot be undone. This will permanently delete the image.
+                                                    This action cannot be undone. This will permanently delete the image from the gallery.
                                                 </AlertDialogDescription>
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
@@ -176,12 +182,6 @@ export function GalleryManager() {
                                 </div>
                             </div>
                         ))}
-                    </div>
-                )}
-                 { !isLoading && images.length === 0 && (
-                    <div className="text-center py-10 border-2 border-dashed rounded-md">
-                        <p className="text-muted-foreground">No images in the gallery yet.</p>
-                        <p className="text-sm text-muted-foreground">Click "Upload Image" to get started.</p>
                     </div>
                 )}
             </CardContent>

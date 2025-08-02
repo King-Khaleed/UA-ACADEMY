@@ -8,12 +8,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
-import { auth, signInWithEmailAndPassword } from '@/lib/firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { auth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from '@/lib/firebase';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('admin@example.com');
+  const [password, setPassword] = useState('supersecure123');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
@@ -27,7 +26,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Authentication Error',
-        description: 'Access denied. This email is not authorized.',
+        description: 'Access denied. This email is not authorized for admin access.',
       });
       setIsLoading(false);
       return;
@@ -42,30 +41,33 @@ export default function LoginPage() {
         router.push('/admin/dashboard');
     } catch (error: any) {
         if (error.code === 'auth/user-not-found') {
-            // If user does not exist, create it
+            // If admin user does not exist, create it
             try {
                 await createUserWithEmailAndPassword(auth, email, password);
                 toast({
                     title: 'Admin Account Created',
-                    description: "Your admin account has been set up successfully.",
+                    description: "Your admin account has been set up. Welcome!",
                 });
                 router.push('/admin/dashboard');
             } catch (creationError: any) {
                  toast({
                     variant: 'destructive',
                     title: 'Account Creation Failed',
-                    description: 'Could not create the admin account.',
+                    description: 'Could not create the admin account. Please check console for details.',
                 });
             }
-        } else {
-            let description = 'An unknown error occurred.';
-            if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-                description = 'Invalid password. Please try again.';
-            }
+        } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+             toast({
+                variant: 'destructive',
+                title: 'Authentication Error',
+                description: 'Invalid password. Please try again.',
+            });
+        }
+        else {
             toast({
                 variant: 'destructive',
                 title: 'Authentication Error',
-                description,
+                description: 'An unknown error occurred. Please try again later.',
             });
         }
     } finally {
