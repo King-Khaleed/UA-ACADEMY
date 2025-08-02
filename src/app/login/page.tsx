@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
-import { getSupabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('admin@example.com');
@@ -17,11 +17,20 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
-  const supabase = getSupabase();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+
+    if (!supabase) {
+        toast({
+            variant: 'destructive',
+            title: 'Supabase Error',
+            description: 'Supabase client is not initialized. Check your environment variables.',
+        });
+        setIsLoading(false);
+        return;
+    }
 
     if (email !== 'admin@example.com') {
       toast({
@@ -46,7 +55,7 @@ export default function LoginPage() {
             email,
             password,
             options: {
-                // Disable email confirmation for the admin user
+                // This disables the need for email confirmation for the admin user
                 emailRedirectTo: undefined,
             }
         });

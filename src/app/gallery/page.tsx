@@ -12,6 +12,7 @@ export default function GalleryPage() {
 
   useEffect(() => {
     const fetchImages = async () => {
+        if (!supabase) return;
         const { data, error } = await supabase
             .from('galleryImages')
             .select('*')
@@ -27,6 +28,8 @@ export default function GalleryPage() {
     };
     
     fetchImages();
+
+    if (!supabase) return;
 
     const channel = supabase.channel('realtime-gallery')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'galleryImages' }, () => {

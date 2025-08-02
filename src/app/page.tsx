@@ -35,6 +35,7 @@ export default function Home() {
 
   useEffect(() => {
     const fetchContent = async () => {
+      if (!supabase) return;
       const { data, error } = await supabase
         .from('content')
         .select('*')
@@ -54,6 +55,8 @@ export default function Home() {
       setLoading(false);
     }
     fetchContent();
+
+    if (!supabase) return;
 
     const channel = supabase.channel('realtime-content')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'content', filter: 'page=eq.homepage' }, (payload) => {

@@ -22,6 +22,7 @@ import { supabase, IMAGE_BUCKET_NAME } from '@/lib/supabase';
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 const addGalleryImage = async (imageFile: File) => {
+    if (!supabase) return;
     const fileName = `gallery/${imageFile.name}-${Date.now()}`;
     
     const { data: uploadData, error: uploadError } = await supabase.storage
@@ -55,6 +56,7 @@ const addGalleryImage = async (imageFile: File) => {
 };
 
 const deleteGalleryImage = async (image: {id: string, storagePath: string}) => {
+    if (!supabase) return;
     const { error: deleteError } = await supabase.storage
         .from(IMAGE_BUCKET_NAME)
         .remove([image.storagePath]);
@@ -83,6 +85,7 @@ export function GalleryManager() {
 
     useEffect(() => {
         const fetchImages = async () => {
+            if (!supabase) return;
             const { data, error } = await supabase
                 .from('galleryImages')
                 .select('*')
@@ -98,6 +101,8 @@ export function GalleryManager() {
         };
 
         fetchImages();
+
+        if (!supabase) return;
 
         const channel = supabase.channel('realtime-gallery')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'galleryImages' }, () => {

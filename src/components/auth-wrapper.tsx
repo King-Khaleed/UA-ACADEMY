@@ -11,6 +11,12 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
+    if (!supabase) {
+        setLoading(false);
+        // Maybe show a toast or a message that Supabase is not configured
+        return;
+    }
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         const currentUser = session?.user;

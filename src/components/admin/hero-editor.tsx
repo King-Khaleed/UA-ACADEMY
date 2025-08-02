@@ -19,6 +19,7 @@ const defaultContent = {
 };
 
 const updateHeroContent = async (data: any, imageFile: File | null) => {
+    if (!supabase) return;
     let imageUrl = data.heroImage;
 
     if (imageFile) {
@@ -76,6 +77,7 @@ export function HeroEditor() {
 
   useEffect(() => {
     const fetchContent = async () => {
+      if (!supabase) return;
       const { data, error } = await supabase
         .from('content')
         .select('*')
@@ -91,6 +93,8 @@ export function HeroEditor() {
       setIsLoading(false);
     }
     fetchContent();
+
+    if (!supabase) return;
 
     const channel = supabase.channel('realtime-content')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'content', filter: 'page=eq.homepage' }, (payload) => {
@@ -137,7 +141,7 @@ export function HeroEditor() {
         action: <CheckCircle className="h-5 w-5 text-green-500" />,
       });
 
-      if (newImage) {
+      if (newImage && newImageUrl) {
         setImageUrl(newImageUrl);
         setPreviewUrl(newImageUrl);
         setNewImage(null);
