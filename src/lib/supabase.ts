@@ -13,6 +13,6 @@ if (supabaseUrl && supabaseAnonKey) {
 }
 
 // This is the name of the bucket you created in your Supabase project.
-export const IMAGE_BUCKET_NAME = 'default-bucket';
+export const IMAGE_BUCKET_NAME = 'images';
 
 export { supabase };
