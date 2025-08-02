@@ -35,23 +35,32 @@ export default function Home() {
 
   useEffect(() => {
     const fetchContent = async () => {
-      if (!supabase) return;
+      if (!supabase) {
+        setLoading(false);
+        return;
+      }
+      
       const { data, error } = await supabase
         .from('content')
         .select('*')
         .eq('page', 'homepage')
         .single();
       
-      if (error || !data) {
+      if (error && error.code !== 'PGRST116') {
+        // PGRST116 means no rows were found, which is not a critical error.
         console.error("Error fetching homepage content:", error);
-        setHeroContent(defaultHeroContent);
-      } else {
+      }
+      
+      if (data) {
         setHeroContent({
           heroTitle: data.heroTitle,
           heroSubtitle: data.heroSubtitle,
           heroImage: data.heroImage,
         });
+      } else {
+        setHeroContent(defaultHeroContent);
       }
+      
       setLoading(false);
     }
     fetchContent();
