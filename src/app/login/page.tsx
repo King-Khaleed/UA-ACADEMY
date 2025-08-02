@@ -32,54 +32,17 @@ export default function LoginPage() {
         return;
     }
 
-    if (email !== 'admin@gmail.com') {
-      toast({
-        variant: 'destructive',
-        title: 'Authentication Error',
-        description: 'Access denied. This email is not authorized for admin access.',
-      });
-      setIsLoading(false);
-      return;
-    }
-
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
 
     if (error) {
-      // If user not found, we can try to sign them up.
-      // This is a simple way to create the initial admin user.
-      if (error.message.includes('Invalid login credentials')) {
-        const { error: signUpError } = await supabase.auth.signUp({
-            email,
-            password,
-            options: {
-                // This disables the need for email confirmation for the admin user
-                emailRedirectTo: undefined,
-            }
-        });
-
-        if (signUpError) {
-             toast({
-                variant: 'destructive',
-                title: 'Authentication Error',
-                description: signUpError.message || 'Could not create the admin account.',
-            });
-        } else {
-             toast({
-                title: 'Admin Account Created',
-                description: 'Welcome! Your admin account has been set up.',
-            });
-            router.push('/admin/dashboard');
-        }
-      } else {
-         toast({
-            variant: 'destructive',
-            title: 'Authentication Error',
-            description: error.message || 'An unknown error occurred.',
-        });
-      }
+       toast({
+          variant: 'destructive',
+          title: 'Authentication Error',
+          description: error.message || 'An unknown error occurred. Please ensure you have created the user in the Supabase dashboard.',
+      });
     } else {
         toast({
             title: 'Login Successful',
@@ -87,7 +50,6 @@ export default function LoginPage() {
         });
         router.push('/admin/dashboard');
     }
-
 
     setIsLoading(false);
   };
@@ -97,7 +59,10 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm mx-auto shadow-lg">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Admin Login</CardTitle>
-          <CardDescription>Enter your credentials to access the dashboard.</CardDescription>
+          <CardDescription>
+            Enter your credentials to access the dashboard.
+            Please create the admin user manually in your Supabase dashboard first.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
