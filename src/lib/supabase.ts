@@ -13,6 +13,5 @@ if (!supabaseUrl || !supabaseAnonKey) {
 // Initialize the Supabase client
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-// Use the default bucket provided by Supabase.
-// If you create a custom bucket, you can change this name.
-export const IMAGE_BUCKET_NAME = 'default';
+// This is the name of the bucket you created in your Supabase project.
+export const IMAGE_BUCKET_NAME = 'default-bucket';
