@@ -1,3 +1,5 @@
+'use client';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -19,7 +21,40 @@ import {
   MoveRight,
 } from 'lucide-react';
 
+// Mock Firestore data fetching
+const getHomepageContent = async () => {
+  // In a real app, this would fetch from Firestore
+  // e.g. const docSnap = await getDoc(doc(db, "content", "homepage"));
+  // return docSnap.exists() ? docSnap.data() : null;
+  
+  // Returning mock data for demonstration
+  return {
+    heroTitle: 'UA Academy',
+    heroSubtitle: 'Inspiring Excellence from Nursery to Graduation',
+    heroImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920',
+  };
+};
+
+
 export default function Home() {
+  const [heroContent, setHeroContent] = useState({
+    heroTitle: 'UA Academy',
+    heroSubtitle: 'Inspiring Excellence from Nursery to Graduation',
+    heroImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920',
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchContent = async () => {
+      const content = await getHomepageContent();
+      if (content) {
+        setHeroContent(content);
+      }
+      setLoading(false);
+    };
+    fetchContent();
+  }, []);
+
   const schoolArms = [
     {
       name: 'Nursery School',
@@ -35,7 +70,7 @@ export default function Home() {
     },
     {
       name: 'Secondary School',
-      description: 'Preparing students for higher education and future leadership roles.',
+      description: 'Preparing students for a higher education and future leadership roles.',
       icon: <BookMarked className="h-10 w-10 text-primary" />,
       href: '/academics#secondary',
     },
@@ -86,13 +121,21 @@ export default function Home() {
     },
   ];
 
+  if (loading) {
+    return (
+        <div className="flex items-center justify-center min-h-screen">
+            <div className="loader">Loading...</div>
+        </div>
+    )
+  }
+
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
       <section className="relative h-[60vh] md:h-[80vh] w-full flex items-center justify-center text-white">
         <Image
-          src="https://images.unsplash.com/photo-1720560739097-7685785f3956?q=80&w=1920"
-          alt="Well-lit school hallway with yellow lockers"
+          src={heroContent.heroImage}
+          alt="UA Academy building"
           fill
           className="object-cover"
           priority
@@ -100,10 +143,10 @@ export default function Home() {
         <div className="absolute inset-0 bg-black/50" />
         <div className="relative z-10 text-center p-4">
           <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight drop-shadow-lg">
-            UA Academy
+            {heroContent.heroTitle}
           </h1>
           <p className="mt-4 max-w-2xl text-lg md:text-xl text-neutral-200 drop-shadow-md">
-            Inspiring Excellence from Nursery to Graduation
+            {heroContent.heroSubtitle}
           </p>
           <Button asChild size="lg" className="mt-8 bg-accent text-accent-foreground hover:bg-accent/90">
             <Link href="#our-programs">
@@ -135,6 +178,7 @@ export default function Home() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">{arm.description}</p>
+
                   <Button variant="link" asChild className="mt-4 text-primary">
                     <Link href={arm.href}>Explore Curriculum <MoveRight className="ml-1 h-4 w-4" /></Link>
                   </Button>
