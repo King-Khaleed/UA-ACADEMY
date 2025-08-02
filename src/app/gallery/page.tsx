@@ -4,17 +4,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Lightbox } from '@/components/lightbox';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, onSnapshot } from 'firebase/firestore';
-
-const getGalleryImages = async () => {
-    try {
-        const querySnapshot = await getDocs(collection(db, "galleryImages"));
-        return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    } catch (error) {
-        console.error("Error fetching gallery images:", error);
-        return [];
-    }
-};
+import { collection, onSnapshot } from 'firebase/firestore';
 
 export default function GalleryPage() {
   const [images, setImages] = useState<any[]>([]);
@@ -22,7 +12,6 @@ export default function GalleryPage() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
   useEffect(() => {
-    setLoading(true);
     const unsubscribe = onSnapshot(collection(db, "galleryImages"), 
       (snapshot) => {
         const fetchedImages = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));

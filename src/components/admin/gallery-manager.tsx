@@ -51,7 +51,6 @@ export function GalleryManager() {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        setIsLoading(true);
         const unsubscribe = onSnapshot(collection(db, "galleryImages"), 
             (snapshot) => {
                 const fetchedImages = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -71,6 +70,8 @@ export function GalleryManager() {
     const handleFileSelect = () => {
         fileInputRef.current?.click();
     };
+
+
 
     const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];

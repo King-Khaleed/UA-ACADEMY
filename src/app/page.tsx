@@ -20,44 +20,34 @@ import {
   MoveRight,
 } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 
-const getHomepageContent = async () => {
-    try {
-        const docRef = doc(db, "content", "homepage");
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            return docSnap.data();
-        }
-    } catch (error) {
-        console.error("Error fetching homepage content:", error);
-    }
-    // Return default content if Firebase fetch fails or doc doesn't exist
-    return {
-        heroTitle: 'UA Academy',
-        heroSubtitle: 'Inspiring Excellence from Nursery to Graduation',
-        heroImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920',
-    };
-};
-
-export default function Home() {
-  const [heroContent, setHeroContent] = useState({
+const defaultHeroContent = {
     heroTitle: 'UA Academy',
     heroSubtitle: 'Inspiring Excellence from Nursery to Graduation',
     heroImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920',
-  });
+};
+
+
+export default function Home() {
+  const [heroContent, setHeroContent] = useState(defaultHeroContent);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchContent = async () => {
-      setLoading(true);
-      const content = await getHomepageContent();
-      if (content) {
-        setHeroContent(content as any);
-      }
-      setLoading(false);
-    };
-    fetchContent();
+    const unsub = onSnapshot(doc(db, "content", "homepage"), (doc) => {
+        if (doc.exists()) {
+            setHeroContent(doc.data() as any);
+        } else {
+            setHeroContent(defaultHeroContent);
+        }
+        setLoading(false);
+    }, (error) => {
+        console.error("Error fetching homepage content:", error);
+        setHeroContent(defaultHeroContent);
+        setLoading(false);
+    });
+
+    return () => unsub();
   }, []);
 
   const schoolArms = [

@@ -41,7 +41,6 @@ export function HeroEditor() {
   const { toast } = useToast();
 
   useEffect(() => {
-    setIsLoading(true);
     const unsub = onSnapshot(doc(db, "content", "homepage"), (doc) => {
         if (doc.exists()) {
             const content = doc.data();
