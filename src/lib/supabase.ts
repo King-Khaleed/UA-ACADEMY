@@ -13,6 +13,7 @@ if (supabaseUrl && supabaseAnonKey) {
 }
 
 // This is the name of the bucket you created in your Supabase project.
-export const IMAGE_BUCKET_NAME = 'images';
+// Make sure it exists and that you have configured the RLS policies for it.
+export const IMAGE_BUCKET_NAME = 'default-bucket';
 
 export { supabase };
