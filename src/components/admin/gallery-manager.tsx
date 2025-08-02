@@ -22,9 +22,12 @@ import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy } from '
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 
 const addGalleryImage = async (imageFile: File) => {
+    console.log('Uploading image to gallery...');
     const storageRef = ref(storage, `gallery/${imageFile.name}-${Date.now()}`);
     await uploadBytes(storageRef, imageFile);
+    console.log('Image uploaded. Getting download URL...');
     const url = await getDownloadURL(storageRef);
+    console.log('Download URL received. Saving to Firestore...');
 
     await addDoc(collection(db, "galleryImages"), { 
         url, 
@@ -32,14 +35,19 @@ const addGalleryImage = async (imageFile: File) => {
         storagePath: storageRef.fullPath, // Store path for deletion
         createdAt: new Date(),
     });
+    console.log('Image metadata saved to Firestore.');
 };
 
 const deleteGalleryImage = async (image: {id: string, storagePath: string}) => {
-    // Delete from Firestore
-    await deleteDoc(doc(db, "galleryImages", image.id));
-    // Delete from Storage
+    console.log(`Deleting image ${image.id} from path ${image.storagePath}`);
+    // Delete from Storage first
     const storageRef = ref(storage, image.storagePath);
     await deleteObject(storageRef);
+    console.log('Image deleted from Storage. Deleting from Firestore...');
+    
+    // Then delete from Firestore
+    await deleteDoc(doc(db, "galleryImages", image.id));
+    console.log('Image metadata deleted from Firestore.');
 };
 
 
@@ -85,11 +93,11 @@ export function GalleryManager() {
                 action: <CheckCircle className="h-5 w-5 text-green-500" />,
             });
         } catch (error) {
-            console.error(error);
+            console.error("Gallery upload failed:", error);
             toast({
                 variant: 'destructive',
                 title: 'Upload Failed',
-                description: 'Could not upload the image. Please try again.',
+                description: 'Could not upload the image. Please check console for details.',
             });
         } finally {
             setIsUploading(false);
@@ -105,7 +113,7 @@ export function GalleryManager() {
                 description: 'The image has been removed from the gallery.',
             });
         } catch (error) {
-            console.error(error);
+            console.error("Gallery deletion failed:", error);
             toast({
                 variant: 'destructive',
                 title: 'Deletion Failed',

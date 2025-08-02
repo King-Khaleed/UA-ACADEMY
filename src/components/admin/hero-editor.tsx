@@ -22,17 +22,24 @@ const updateHeroContent = async (data: any, imageFile: File | null) => {
     let imageUrl = data.heroImage;
 
     if (imageFile) {
+        console.log('Uploading hero image...');
         const storageRef = ref(storage, `hero/${imageFile.name}-${Date.now()}`);
         await uploadBytes(storageRef, imageFile);
+        console.log('Hero image uploaded. Getting download URL...');
         imageUrl = await getDownloadURL(storageRef);
+        console.log('Hero image download URL received.');
     }
     
     const docRef = doc(db, "content", "homepage");
-    await setDoc(docRef, {
+    const contentToSave = {
         heroTitle: data.heroTitle,
         heroSubtitle: data.heroSubtitle,
         heroImage: imageUrl
-    }, { merge: true });
+    };
+    
+    console.log('Saving hero content to Firestore...', contentToSave);
+    await setDoc(docRef, contentToSave, { merge: true });
+    console.log('Hero content saved to Firestore.');
 
     // Return the potentially new image URL to update the state
     return imageUrl;
@@ -95,16 +102,18 @@ export function HeroEditor() {
         action: <CheckCircle className="h-5 w-5 text-green-500" />,
       });
       
+      // If a new image was uploaded, update state to reflect the new permanent URL
       if (newImage) {
-        setImageUrl(newImageUrl); // Update image URL to the new one from storage
+        setImageUrl(newImageUrl); 
+        setPreviewUrl(newImageUrl);
         setNewImage(null); // Clear the new image file
       }
     } catch (error) {
-        console.error(error);
+      console.error("Failed to save hero content:", error);
       toast({
         variant: 'destructive',
         title: 'Save Failed',
-        description: 'An error occurred while saving. Please try again.',
+        description: 'An error occurred while saving. Please check console for details.',
       });
     } finally {
       setIsSaving(false);
