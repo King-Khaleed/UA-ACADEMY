@@ -6,7 +6,7 @@ import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, createUserWith
 const firebaseConfig = {
   "projectId": "ua-academy-2pcty",
   "appId": "1:400620915731:web:4cef379ab8c04eca4303e6",
-  "storageBucket": "ua-academy-2pcty.appspot.com",
+  "storageBucket": "ua-academy-2pcty.firebasestorage.app",
   "apiKey": "AIzaSyAX6rP3eFlCgxc4GDYUZHGn2o55vHuqdaQ",
   "authDomain": "ua-academy-2pcty.firebaseapp.com",
   "messagingSenderId": "400620915731"
