@@ -7,7 +7,7 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 // Check if the environment variables are set
 if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Supabase URL and/or Anon Key are missing from environment variables.');
+  throw new Error('Supabase URL and/or Anon Key are missing from .env.local file.');
 }
 
 // Initialize the Supabase client

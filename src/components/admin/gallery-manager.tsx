@@ -23,11 +23,8 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 const addGalleryImage = async (imageFile: File) => {
     const fileName = `gallery/${imageFile.name}-${Date.now()}`;
-    const { data: { session } } = await supabase.auth.getSession();
-    const token = session?.access_token;
-    if (!token) throw new Error('Not authenticated');
-
-    const { error: uploadError } = await supabase.storage
+    
+    const { data: uploadData, error: uploadError } = await supabase.storage
         .from(IMAGE_BUCKET_NAME)
         .upload(fileName, imageFile);
 
@@ -58,10 +55,6 @@ const addGalleryImage = async (imageFile: File) => {
 };
 
 const deleteGalleryImage = async (image: {id: string, storagePath: string}) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const token = session?.access_token;
-    if (!token) throw new Error('Not authenticated');
-
     const { error: deleteError } = await supabase.storage
         .from(IMAGE_BUCKET_NAME)
         .remove([image.storagePath]);

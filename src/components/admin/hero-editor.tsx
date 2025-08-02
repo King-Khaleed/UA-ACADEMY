@@ -20,9 +20,6 @@ const defaultContent = {
 
 const updateHeroContent = async (data: any, imageFile: File | null) => {
     let imageUrl = data.heroImage;
-    const { data: { session } } = await supabase.auth.getSession();
-    const token = session?.access_token;
-    if (!token) throw new Error('Not authenticated');
 
     if (imageFile) {
         const fileName = `hero/${imageFile.name}-${Date.now()}`;
