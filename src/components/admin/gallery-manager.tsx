@@ -18,13 +18,8 @@ import {
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { db, storage } from '@/lib/firebase';
-import { collection, getDocs, addDoc, deleteDoc, doc } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, doc, onSnapshot } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-
-const getGalleryImages = async () => {
-    const querySnapshot = await getDocs(collection(db, "galleryImages"));
-    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-};
 
 const addGalleryImage = async (imageFile: File) => {
     const storageRef = ref(storage, `gallery/${imageFile.name}-${Date.now()}`);
@@ -56,18 +51,21 @@ export function GalleryManager() {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        const loadImages = async () => {
-            setIsLoading(true);
-            try {
-                const fetchedImages = await getGalleryImages() as any[];
+        setIsLoading(true);
+        const unsubscribe = onSnapshot(collection(db, "galleryImages"), 
+            (snapshot) => {
+                const fetchedImages = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                 setImages(fetchedImages);
-            } catch (error) {
-                 toast({ variant: 'destructive', title: 'Error', description: 'Could not load gallery images.' });
-            } finally {
+                setIsLoading(false);
+            },
+            (error) => {
+                console.error("Error fetching gallery images in real-time:", error);
+                toast({ variant: 'destructive', title: 'Error', description: 'Could not load gallery images.' });
                 setIsLoading(false);
             }
-        };
-        loadImages();
+        );
+
+        return () => unsubscribe();
     }, [toast]);
 
     const handleFileSelect = () => {
@@ -80,8 +78,7 @@ export function GalleryManager() {
 
         setIsUploading(true);
         try {
-            const newImage = await addGalleryImage(file) as any;
-            setImages(prev => [...prev, newImage]);
+            await addGalleryImage(file);
             toast({
                 title: 'Image Uploaded',
                 description: 'The new image has been added to the gallery.',
@@ -102,7 +99,6 @@ export function GalleryManager() {
     const handleDelete = async (image: {id: string, storagePath: string}) => {
         try {
             await deleteGalleryImage(image);
-            setImages(prev => prev.filter(img => img.id !== image.id));
             toast({
                 title: 'Image Deleted',
                 description: 'The image has been removed from the gallery.',

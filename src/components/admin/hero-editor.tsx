@@ -9,25 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import { Upload, CheckCircle } from 'lucide-react';
 import { db, storage } from '@/lib/firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-
-const getHeroContent = async () => {
-  try {
-    const docRef = doc(db, "content", "homepage");
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-        return docSnap.data();
-    }
-  } catch (error) {
-      console.error("Error fetching hero content:", error);
-  }
-  return {
-    heroTitle: 'UA Academy',
-    heroSubtitle: 'Inspiring Excellence from Nursery to Graduation',
-    heroImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920',
-  };
-};
 
 const updateHeroContent = async (data: any, imageFile: File | null) => {
     let imageUrl = data.heroImage;
@@ -58,25 +41,34 @@ export function HeroEditor() {
   const { toast } = useToast();
 
   useEffect(() => {
-    async function loadContent() {
-      setIsLoading(true);
-      try {
-        const content: any = await getHeroContent();
-        setTitle(content.heroTitle);
-        setSubtitle(content.heroSubtitle);
-        setImageUrl(content.heroImage);
-        setPreviewUrl(content.heroImage);
-      } catch (error) {
+    setIsLoading(true);
+    const unsub = onSnapshot(doc(db, "content", "homepage"), (doc) => {
+        if (doc.exists()) {
+            const content = doc.data();
+            setTitle(content.heroTitle);
+            setSubtitle(content.heroSubtitle);
+            setImageUrl(content.heroImage);
+            setPreviewUrl(content.heroImage);
+        } else {
+             // Set default values if doc doesn't exist
+            setTitle('UA Academy');
+            setSubtitle('Inspiring Excellence from Nursery to Graduation');
+            const defaultImage = 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920';
+            setImageUrl(defaultImage);
+            setPreviewUrl(defaultImage);
+        }
+        setIsLoading(false);
+    }, (error) => {
+        console.error("Error fetching hero content:", error);
         toast({
           variant: 'destructive',
           title: 'Failed to load content',
           description: 'Could not fetch hero section data.',
         });
-      } finally {
         setIsLoading(false);
-      }
-    }
-    loadContent();
+    });
+
+    return () => unsub();
   }, [toast]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {

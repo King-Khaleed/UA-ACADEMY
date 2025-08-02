@@ -128,8 +128,17 @@ export default function Home() {
 
   if (loading) {
     return (
-        <div className="flex items-center justify-center min-h-screen">
+        <div className="flex flex-col">
             <div className="relative h-[80vh] w-full bg-muted animate-pulse" />
+            <div className="container mx-auto px-4 py-16 md:py-24">
+                <div className="h-10 w-1/2 mx-auto bg-muted animate-pulse rounded-md" />
+                <div className="h-6 w-3/4 mx-auto bg-muted animate-pulse rounded-md mt-4" />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12">
+                    <div className="h-48 bg-muted animate-pulse rounded-lg" />
+                    <div className="h-48 bg-muted animate-pulse rounded-lg" />
+                    <div className="h-48 bg-muted animate-pulse rounded-lg" />
+                </div>
+            </div>
         </div>
     )
   }
@@ -154,8 +163,8 @@ export default function Home() {
             {heroContent.heroSubtitle}
           </p>
           <Button asChild size="lg" className="mt-8 bg-accent text-accent-foreground hover:bg-accent/90">
-            <Link href="#our-programs">
-              Learn More <MoveRight className="ml-2 h-5 w-5" />
+            <Link href="/contact">
+              Enroll Now <MoveRight className="ml-2 h-5 w-5" />
             </Link>
           </Button>
         </div>
