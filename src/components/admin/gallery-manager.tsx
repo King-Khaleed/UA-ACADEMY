@@ -21,6 +21,8 @@ import { db } from '@/lib/firebase';
 import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { supabase, IMAGE_BUCKET_NAME } from '@/lib/supabase';
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
 // This function now uploads images to Supabase Storage.
 const addGalleryImage = async (imageFile: File) => {
     console.log('Uploading image to Supabase gallery...');
@@ -111,6 +113,17 @@ export function GalleryManager() {
         const file = event.target.files?.[0];
         if (!file) return;
 
+        // Check file size before uploading
+        if (file.size > MAX_FILE_SIZE) {
+            toast({
+                variant: 'destructive',
+                title: 'File Too Large',
+                description: `The selected file exceeds the 5MB size limit.`,
+            });
+            if(fileInputRef.current) fileInputRef.current.value = "";
+            return;
+        }
+
         setIsUploading(true);
         try {
             await addGalleryImage(file);
@@ -156,7 +169,7 @@ export function GalleryManager() {
             <CardHeader className="flex-row items-center justify-between">
                 <div>
                     <CardTitle>Manage Gallery</CardTitle>
-                    <CardDescription>Upload new photos or remove existing ones.</CardDescription>
+                    <CardDescription>Upload new photos or remove existing ones (max 5MB).</CardDescription>
                 </div>
                 <Button onClick={handleFileSelect} disabled={isUploading}>
                     {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}

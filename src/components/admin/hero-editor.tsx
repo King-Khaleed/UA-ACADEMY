@@ -12,6 +12,8 @@ import { db } from '@/lib/firebase';
 import { doc, setDoc, onSnapshot } from 'firebase/firestore';
 import { supabase, IMAGE_BUCKET_NAME } from '@/lib/supabase';
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
 const defaultContent = {
     heroTitle: 'UA Academy',
     heroSubtitle: 'Inspiring Excellence from Nursery to Graduation',
@@ -106,6 +108,16 @@ export function HeroEditor() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
+       // Check file size before setting the new image
+      if (file.size > MAX_FILE_SIZE) {
+        toast({
+            variant: 'destructive',
+            title: 'File Too Large',
+            description: `The selected file exceeds the 5MB size limit.`,
+        });
+        e.target.value = "";
+        return;
+      }
       setNewImage(file);
       setPreviewUrl(URL.createObjectURL(file));
     }
@@ -173,7 +185,7 @@ export function HeroEditor() {
     <Card>
       <CardHeader>
         <CardTitle>Edit Hero Section</CardTitle>
-        <CardDescription>Update the main title, subtitle, and background image for the homepage.</CardDescription>
+        <CardDescription>Update the main title, subtitle, and background image for the homepage (max 5MB).</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6">
