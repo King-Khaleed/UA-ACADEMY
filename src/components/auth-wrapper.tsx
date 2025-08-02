@@ -2,38 +2,27 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { auth } from '@/lib/firebase'; // Using the mock/placeholder
+import { auth, onAuthStateChanged } from '@/lib/firebase';
+import { User } from 'firebase/auth';
 
 export function AuthWrapper({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
-    // In a real app, onAuthStateChanged would handle session persistence.
-    // For this demo, we'll simulate a check.
-    const unsubscribe = auth.onAuthStateChanged(user => {
-      // Hardcoded check for the admin user as requested
-      if (!user || user.email !== 'admin@example.com') {
-        router.replace('/login');
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (currentUser && currentUser.email === 'admin@example.com') {
+        setUser(currentUser);
       } else {
-        setLoading(false);
+        setUser(null);
+        router.replace('/login');
       }
+      setLoading(false);
     });
 
-    // A fallback check in case onAuthStateChanged is slow
-    const timer = setTimeout(() => {
-        // If still loading after a couple seconds, assume not logged in.
-        // This handles cases where the mock doesn't immediately return a user.
-        if (loading) {
-            router.replace('/login');
-        }
-    }, 2000);
-
-    return () => {
-        unsubscribe();
-        clearTimeout(timer);
-    };
-  }, [router, loading]);
+    return () => unsubscribe();
+  }, [router]);
 
   if (loading) {
     return (
@@ -44,6 +33,11 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     );
+  }
+
+  if (!user) {
+    // This will be briefly shown before the redirect from the effect hook happens
+    return null;
   }
 
   return <>{children}</>;

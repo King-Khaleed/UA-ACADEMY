@@ -8,27 +8,42 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Upload, CheckCircle } from 'lucide-react';
+import { db, storage } from '@/lib/firebase';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
-// Mock functions that would interact with Firebase
 const getHeroContent = async () => {
-  // In a real app, this would fetch from Firestore
+  try {
+    const docRef = doc(db, "content", "homepage");
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+        return docSnap.data();
+    }
+  } catch (error) {
+      console.error("Error fetching hero content:", error);
+  }
   return {
-    title: 'UA Academy',
-    subtitle: 'Inspiring Excellence from Nursery to Graduation',
-    imageUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920',
+    heroTitle: 'UA Academy',
+    heroSubtitle: 'Inspiring Excellence from Nursery to Graduation',
+    heroImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920',
   };
 };
 
 const updateHeroContent = async (data: any, imageFile: File | null) => {
-  // In a real app, this would:
-  // 1. Upload `imageFile` to Firebase Storage if it exists.
-  // 2. Get the new image URL.
-  // 3. Update the Firestore document with the new text and URL.
-  console.log('Updating hero content:', data);
-  if (imageFile) {
-    console.log('Uploading new image:', imageFile.name);
-  }
-  return new Promise(resolve => setTimeout(resolve, 1000)); // Simulate async operation
+    let imageUrl = data.heroImage;
+
+    if (imageFile) {
+        const storageRef = ref(storage, `hero/${imageFile.name}`);
+        await uploadBytes(storageRef, imageFile);
+        imageUrl = await getDownloadURL(storageRef);
+    }
+    
+    const docRef = doc(db, "content", "homepage");
+    await setDoc(docRef, {
+        heroTitle: data.heroTitle,
+        heroSubtitle: data.heroSubtitle,
+        heroImage: imageUrl
+    }, { merge: true });
 };
 
 
@@ -38,7 +53,7 @@ export function HeroEditor() {
   const [imageUrl, setImageUrl] = useState('');
   const [newImage, setNewImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
 
@@ -46,11 +61,11 @@ export function HeroEditor() {
     async function loadContent() {
       setIsLoading(true);
       try {
-        const content = await getHeroContent();
-        setTitle(content.title);
-        setSubtitle(content.subtitle);
-        setImageUrl(content.imageUrl);
-        setPreviewUrl(content.imageUrl);
+        const content: any = await getHeroContent();
+        setTitle(content.heroTitle);
+        setSubtitle(content.heroSubtitle);
+        setImageUrl(content.heroImage);
+        setPreviewUrl(content.heroImage);
       } catch (error) {
         toast({
           variant: 'destructive',
@@ -76,17 +91,19 @@ export function HeroEditor() {
     e.preventDefault();
     setIsSaving(true);
     try {
-      await updateHeroContent({ title, subtitle }, newImage);
+      await updateHeroContent({ heroTitle: title, heroSubtitle: subtitle, heroImage: imageUrl }, newImage);
       toast({
         title: 'Success!',
         description: 'Hero section has been updated successfully.',
         action: <CheckCircle className="h-5 w-5 text-green-500" />,
       });
       if (newImage) {
+        // After successful upload, the preview URL is now the source of truth until next refresh
         setImageUrl(previewUrl);
         setNewImage(null);
       }
     } catch (error) {
+        console.error(error);
       toast({
         variant: 'destructive',
         title: 'Save Failed',
@@ -98,7 +115,30 @@ export function HeroEditor() {
   };
 
   if (isLoading) {
-    return <div>Loading editor...</div>;
+     return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Edit Hero Section</CardTitle>
+                <CardDescription>Update the main title, subtitle, and background image for the homepage.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                        <Label>Hero Title</Label>
+                        <div className="h-10 w-full bg-muted rounded-md animate-pulse" />
+                    </div>
+                     <div className="space-y-2">
+                        <Label>Hero Subtitle</Label>
+                        <div className="h-10 w-full bg-muted rounded-md animate-pulse" />
+                    </div>
+                     <div className="space-y-2">
+                        <Label>Background Image</Label>
+                        <div className="aspect-video w-full max-w-md rounded-md bg-muted animate-pulse" />
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+     )
   }
 
   return (
@@ -131,7 +171,7 @@ export function HeroEditor() {
             <Label>Background Image</Label>
             {previewUrl && (
               <div className="mt-2 relative aspect-video w-full max-w-md rounded-md overflow-hidden border">
-                <Image src={previewUrl} alt="Hero background preview" layout="fill" objectFit="cover" />
+                <Image src={previewUrl} alt="Hero background preview" fill objectFit="cover" />
               </div>
             )}
             <div className="mt-2">

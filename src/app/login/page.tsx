@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
+import { auth, signInWithEmailAndPassword } from '@/lib/firebase';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -31,25 +32,28 @@ export default function LoginPage() {
       return;
     }
     
-    // Hardcoded check for the admin user as requested
-    // In a real scenario, this would involve a call to Firebase Auth
-    if (password === 'supersecure123') {
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
         toast({
             title: 'Login Successful',
             description: "Welcome back, Admin!",
         });
-        // Simulate successful login and redirect
-        // In a real app, you'd set a session cookie or token here
         router.push('/admin/dashboard');
-    } else {
+    } catch (error: any) {
+        let description = 'An unknown error occurred.';
+        if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+            description = 'Invalid password. Please try again.';
+        } else if (error.code === 'auth/user-not-found') {
+            description = 'No account found with this email.';
+        }
         toast({
             variant: 'destructive',
             title: 'Authentication Error',
-            description: 'Invalid password. Please try again.',
+            description,
         });
+    } finally {
+        setIsLoading(false);
     }
-
-    setIsLoading(false);
   };
 
   return (

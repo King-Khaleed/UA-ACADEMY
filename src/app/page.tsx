@@ -17,24 +17,28 @@ import {
   BookMarked,
   CalendarDays,
   GraduationCap,
-  MapPin,
   MoveRight,
 } from 'lucide-react';
+import { db } from '@/lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
 
-// Mock Firestore data fetching
 const getHomepageContent = async () => {
-  // In a real app, this would fetch from Firestore
-  // e.g. const docSnap = await getDoc(doc(db, "content", "homepage"));
-  // return docSnap.exists() ? docSnap.data() : null;
-  
-  // Returning mock data for demonstration
-  return {
-    heroTitle: 'UA Academy',
-    heroSubtitle: 'Inspiring Excellence from Nursery to Graduation',
-    heroImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920',
-  };
+    try {
+        const docRef = doc(db, "content", "homepage");
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            return docSnap.data();
+        }
+    } catch (error) {
+        console.error("Error fetching homepage content:", error);
+    }
+    // Return default content if Firebase fetch fails or doc doesn't exist
+    return {
+        heroTitle: 'UA Academy',
+        heroSubtitle: 'Inspiring Excellence from Nursery to Graduation',
+        heroImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=1920',
+    };
 };
-
 
 export default function Home() {
   const [heroContent, setHeroContent] = useState({
@@ -46,9 +50,10 @@ export default function Home() {
 
   useEffect(() => {
     const fetchContent = async () => {
+      setLoading(true);
       const content = await getHomepageContent();
       if (content) {
-        setHeroContent(content);
+        setHeroContent(content as any);
       }
       setLoading(false);
     };
@@ -124,7 +129,7 @@ export default function Home() {
   if (loading) {
     return (
         <div className="flex items-center justify-center min-h-screen">
-            <div className="loader">Loading...</div>
+            <div className="relative h-[80vh] w-full bg-muted animate-pulse" />
         </div>
     )
   }

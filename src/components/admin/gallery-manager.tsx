@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Upload, Trash2, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Upload, Trash2, CheckCircle } from 'lucide-react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -17,32 +17,34 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-
-// Mock data and functions
-const initialImages = [
-    { id: '1', url: 'https://images.unsplash.com/photo-1543144218-1ea3295e8def?q=80&w=600' },
-    { id: '2', url: 'https://images.unsplash.com/photo-1596727362302-b88321c73887?q=80&w=400' },
-    { id: '3', url: 'https://images.unsplash.com/photo-1517251945388-85474a2b35a7?q=80&w=600' },
-    { id: '4', url: 'https://images.unsplash.com/photo-1628126932483-348ff7413f56?q=80&w=600' },
-];
+import { db, storage } from '@/lib/firebase';
+import { collection, getDocs, addDoc, deleteDoc, doc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 
 const getGalleryImages = async () => {
-    // In a real app, fetch from Firestore collection 'galleryImages'
-    return new Promise(resolve => setTimeout(() => resolve(initialImages), 500));
+    const querySnapshot = await getDocs(collection(db, "galleryImages"));
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 };
 
 const addGalleryImage = async (imageFile: File) => {
-    // In a real app: 1. Upload to Storage. 2. Get URL. 3. Add URL to Firestore.
-    const newId = (Math.random() * 1000).toString();
-    const newImageUrl = URL.createObjectURL(imageFile);
-    console.log(`Uploading ${imageFile.name}...`);
-    return new Promise(resolve => setTimeout(() => resolve({ id: newId, url: newImageUrl }), 1000));
+    const storageRef = ref(storage, `gallery/${imageFile.name}-${Date.now()}`);
+    await uploadBytes(storageRef, imageFile);
+    const url = await getDownloadURL(storageRef);
+
+    const docRef = await addDoc(collection(db, "galleryImages"), { 
+        url, 
+        alt: 'School gallery image',
+        storagePath: storageRef.fullPath // Store path for deletion
+    });
+    return { id: docRef.id, url, alt: 'School gallery image' };
 };
 
-const deleteGalleryImage = async (imageId: string) => {
-    // In a real app: 1. Delete from Firestore. 2. Delete from Storage.
-    console.log(`Deleting image ${imageId}...`);
-    return new Promise(resolve => setTimeout(resolve, 500));
+const deleteGalleryImage = async (image: {id: string, storagePath: string}) => {
+    // Delete from Firestore
+    await deleteDoc(doc(db, "galleryImages", image.id));
+    // Delete from Storage
+    const storageRef = ref(storage, image.storagePath);
+    await deleteObject(storageRef);
 };
 
 
@@ -56,12 +58,17 @@ export function GalleryManager() {
     useEffect(() => {
         const loadImages = async () => {
             setIsLoading(true);
-            const fetchedImages = await getGalleryImages() as any[];
-            setImages(fetchedImages);
-            setIsLoading(false);
+            try {
+                const fetchedImages = await getGalleryImages() as any[];
+                setImages(fetchedImages);
+            } catch (error) {
+                 toast({ variant: 'destructive', title: 'Error', description: 'Could not load gallery images.' });
+            } finally {
+                setIsLoading(false);
+            }
         };
         loadImages();
-    }, []);
+    }, [toast]);
 
     const handleFileSelect = () => {
         fileInputRef.current?.click();
@@ -88,15 +95,14 @@ export function GalleryManager() {
             });
         } finally {
             setIsUploading(false);
-            // Reset file input
             if(fileInputRef.current) fileInputRef.current.value = "";
         }
     };
 
-    const handleDelete = async (imageId: string) => {
+    const handleDelete = async (image: {id: string, storagePath: string}) => {
         try {
-            await deleteGalleryImage(imageId);
-            setImages(prev => prev.filter(img => img.id !== imageId));
+            await deleteGalleryImage(image);
+            setImages(prev => prev.filter(img => img.id !== image.id));
             toast({
                 title: 'Image Deleted',
                 description: 'The image has been removed from the gallery.',
@@ -143,8 +149,8 @@ export function GalleryManager() {
                             <div key={image.id} className="relative group aspect-square">
                                 <Image
                                     src={image.url}
-                                    alt="Gallery image"
-                                    layout="fill"
+                                    alt={image.alt || 'Gallery image'}
+                                    fill
                                     objectFit="cover"
                                     className="rounded-md"
                                 />
@@ -159,12 +165,12 @@ export function GalleryManager() {
                                             <AlertDialogHeader>
                                                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                                 <AlertDialogDescription>
-                                                    This action cannot be undone. This will permanently delete the image from your gallery.
+                                                    This action cannot be undone. This will permanently delete the image.
                                                 </AlertDialogDescription>
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
                                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                <AlertDialogAction onClick={() => handleDelete(image.id)}>
+                                                <AlertDialogAction onClick={() => handleDelete(image)}>
                                                     Yes, delete it
                                                 </AlertDialogAction>
                                             </AlertDialogFooter>
